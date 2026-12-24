@@ -112,6 +112,9 @@ export default function CameraRig({ progress, screenRef }) {
       return;
     }
     const { device, width, height } = fit;
+    // Set from the start, so the page is not laid out again on the way in.
+    el.style.width = `${width}px`;
+    el.style.height = `${height}px`;
     const [cx, cy, cz] = device.center;
     const visible = p > 7.5 && camera.position.z > cz + 0.05;
     el.style.visibility = visible ? 'visible' : 'hidden';
@@ -125,8 +128,6 @@ export default function CameraRig({ progress, screenRef }) {
       c.x = ((c.x + 1) / 2) * size.width;
       c.y = ((1 - c.y) / 2) * size.height;
     });
-    el.style.width = `${width}px`;
-    el.style.height = `${height}px`;
     el.style.opacity = smooth(7.5, 7.75, p);
     el.style.transform = quadMatrix(width, height, corners);
   });

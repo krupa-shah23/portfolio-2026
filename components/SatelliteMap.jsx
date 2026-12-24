@@ -66,7 +66,7 @@ export default function SatelliteMap({ progress }) {
 
       // NASA Blue Marble is seamless but coarse; Sentinel-2 is sharp but shows
       // mosaic seams when zoomed out. Cross-fade between them on the way in.
-      L.tileLayer(
+      const coarse = L.tileLayer(
         'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',
         { pane: 'coarse', maxNativeZoom: 8, maxZoom: 18, keepBuffer: 4 },
       ).addTo(map);
@@ -84,9 +84,16 @@ export default function SatelliteMap({ progress }) {
       }).addTo(map);
 
       let last = -1;
+      let past = false;
       const tick = () => {
         const p = progress.current;
         if (p !== last) {
+          // A quick flight leaves a hundred tiles on their way, and the browser
+          // would fetch them all before the pictures in the portfolio.
+          if (p > 7.8 !== past) {
+            past = !past;
+            [coarse, sharp].forEach((layer) => (past ? layer.remove() : layer.addTo(map)));
+          }
           wrap.current.style.opacity = band(4.45, 4.85, 7.35, 7.62, p);
           wrap.current.style.visibility = p > 4.4 && p < 7.65 ? 'visible' : 'hidden';
           // Lean the ground back so it reads as flying over, not looking at a map.

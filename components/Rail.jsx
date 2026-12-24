@@ -21,6 +21,7 @@ export default function Rail({ progress, stage, goTo }) {
       const target = Math.abs(speed) > 0.01 ? 1 : smooth(0.08, 0.25, Math.abs(p - Math.round(p)));
       const next = Math.abs(target - fly) < 0.005 ? target : fly + (target - fly) * 0.18;
       if (next !== fly) style.setProperty('--fly', next);
+      if (next > 0 !== fly > 0) rail.current.dataset.flying = next > 0;
       fly = next;
       last = p;
       raf = requestAnimationFrame(tick);

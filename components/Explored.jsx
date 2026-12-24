@@ -14,7 +14,7 @@ export default function Explored({ progress, screenRef, stage }) {
   const label = useRef(null);
 
   useEffect(() => {
-    const page = screenRef.current.querySelector('.page');
+    let page = null;
     let read = 0;
     let shown = -1;
     let raf;
@@ -24,6 +24,11 @@ export default function Explored({ progress, screenRef, stage }) {
       if (page.scrollTop < 2) read = 0;
     };
     const tick = () => {
+      // The portfolio comes to life after the intro.
+      if (!page && screenRef.current) {
+        page = screenRef.current.querySelector('.page');
+        page.addEventListener('scroll', onScroll, { passive: true });
+      }
       const p = progress.current;
       const done = 50 * (p / LAST) + 50 * read * clamp01(p - LAST + 1);
       const percent = Math.floor(done + 0.01);
@@ -37,11 +42,9 @@ export default function Explored({ progress, screenRef, stage }) {
       }
       raf = requestAnimationFrame(tick);
     };
-    onScroll();
-    page.addEventListener('scroll', onScroll, { passive: true });
     raf = requestAnimationFrame(tick);
     return () => {
-      page.removeEventListener('scroll', onScroll);
+      page?.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
     };
   }, [progress, screenRef]);

@@ -67,6 +67,9 @@
   scrollbar-width: thin;
   scrollbar-color: #3a4260 transparent;
 }
+/* Portfolio.jsx brings these in one at a time while the visitor is still far
+   away. Working out the whole page in one go would hold up the intro. */
+.device[data-active='false'] .page > :not(.laid) { display: none; }
 .page h1, .page h2, .page h3, .page-logo { font-family: var(--font-display), sans-serif; font-weight: 600; margin: 0; }
 .page p { line-height: 1.65; color: var(--soft); margin: 0; }
 .page a:focus-visible, .browser button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }

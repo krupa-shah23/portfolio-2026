@@ -118,12 +118,16 @@ const PICTURES = [
 
 export const StageIcon = ({ stage }) => <svg viewBox="0 0 32 32" aria-hidden="true">{PICTURES[stage]}</svg>;
 
-export const Rocket = (props) => (
-  <svg viewBox="0 0 24 34" aria-hidden="true" {...props}>
-    <path className="flame" d="M8.5 23h7L12 34z" fill={C.gold} />
-    <path d="M6.5 14 2 20.5V25l5.5-2.5zM17.5 14l4.5 6.5V25l-5.5-2.5z" fill={C.coral} />
-    <path d="M12 0c5 4.5 6.5 9 6.5 13.5 0 4-1.2 7.5-2.5 10H8c-1.3-2.5-2.5-6-2.5-10C5.5 9 7 4.5 12 0z" fill={C.cream} />
-    <path d="M12 0c2.7 2.4 4.4 4.9 5.4 7.5H6.6C7.6 4.9 9.3 2.4 12 0z" fill={C.coral} />
-    <circle cx="12" cy="13.5" r="3" fill={C.blue} stroke={C.ink} strokeWidth="1.2" />
-  </svg>
+// The flame is a separate picture, so the graphics card can flicker it without
+// the page having to redraw anything.
+export const Rocket = ({ className = '' }) => (
+  <div className={`rocket ${className}`} aria-hidden="true">
+    <svg className="flame" viewBox="0 0 24 34"><path d="M8.5 23h7L12 34z" fill={C.gold} /></svg>
+    <svg viewBox="0 0 24 34">
+      <path d="M6.5 14 2 20.5V25l5.5-2.5zM17.5 14l4.5 6.5V25l-5.5-2.5z" fill={C.coral} />
+      <path d="M12 0c5 4.5 6.5 9 6.5 13.5 0 4-1.2 7.5-2.5 10H8c-1.3-2.5-2.5-6-2.5-10C5.5 9 7 4.5 12 0z" fill={C.cream} />
+      <path d="M12 0c2.7 2.4 4.4 4.9 5.4 7.5H6.6C7.6 4.9 9.3 2.4 12 0z" fill={C.coral} />
+      <circle cx="12" cy="13.5" r="3" fill={C.blue} stroke={C.ink} strokeWidth="1.2" />
+    </svg>
+  </div>
 );

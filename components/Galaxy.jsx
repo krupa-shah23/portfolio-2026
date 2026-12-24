@@ -32,7 +32,9 @@ function softGlow() {
   return tex;
 }
 
-const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+// Bell-curve numbers. The galaxy needs half a million, so they come from a table.
+const BELL = Float32Array.from({ length: 8192 }, () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2);
+const gauss = () => BELL[Math.floor(Math.random() * 8192)];
 
 function colorAt(t, out) {
   if (t < 0.16) return out.copy(CORE).lerp(INNER, t / 0.16);
@@ -40,11 +42,25 @@ function colorAt(t, out) {
   return out.copy(MID).lerp(OUTER, Math.min(1, (t - 0.45) / 0.4));
 }
 
+// Colour from the core to the rim, worked out once instead of for every star.
+// The crowded core is dimmed (additive points would clip to white) and so is the rim.
+const SHADES = 512;
+function shades() {
+  const out = new Float32Array((SHADES + 1) * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i <= SHADES; i++) {
+    const t = i / SHADES;
+    const falloff = (0.14 + 0.86 * Math.min(1, t / 0.45)) * (1 - 0.8 * smooth(0.6, 1, t));
+    colorAt(t, c).convertLinearToSRGB().multiplyScalar(falloff).toArray(out, i * 3);
+  }
+  return out;
+}
+
 function discGeometry(count, { size, sizeJitter, brightness, thickness }) {
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
   const siz = new Float32Array(count);
-  const c = new THREE.Color();
+  const shade = shades();
   for (let i = 0; i < count; i++) {
     const bulge = Math.random() < 0.2;
     const t = bulge ? Math.abs(gauss()) * 0.42 : Math.pow(Math.random(), 0.75);
@@ -55,10 +71,9 @@ function discGeometry(count, { size, sizeJitter, brightness, thickness }) {
     pos[i * 3] = Math.cos(angle) * r + gauss() * 0.12;
     pos[i * 3 + 1] = gauss() * (thickness + (bulge ? 0.75 * Math.max(0, 1 - t * 3.5) : 0));
     pos[i * 3 + 2] = Math.sin(angle) * r + gauss() * 0.12;
-    // Dim the crowded core (additive points would clip to white) and the rim.
-    const falloff = (0.14 + 0.86 * Math.min(1, t / 0.45)) * (1 - 0.8 * smooth(0.6, 1, t));
-    colorAt(t, c).convertLinearToSRGB().multiplyScalar(brightness * falloff * (0.45 + Math.random() * 0.75));
-    col.set([c.r, c.g, c.b], i * 3);
+    const at = Math.round(t * SHADES) * 3;
+    const light = brightness * (0.45 + Math.random() * 0.75);
+    for (let k = 0; k < 3; k++) col[i * 3 + k] = shade[at + k] * light;
     siz[i] = size + Math.pow(Math.random(), 8) * sizeJitter;
   }
   const geo = new THREE.BufferGeometry();

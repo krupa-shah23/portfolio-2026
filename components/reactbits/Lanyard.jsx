@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { warmUp } from '@/lib/warmUp';
 
 import './Lanyard.css';
 
@@ -748,6 +749,8 @@ const Lanyard = ({
   breeze = 0.5,
   interactive = true,
   intro = true,
+  // Gets everything ready but shows nothing yet.
+  hold = false,
   onFlip,
   onGrab,
   onRelease,
@@ -779,6 +782,7 @@ const Lanyard = ({
     breeze,
     interactive,
     intro,
+    hold,
     onFlip,
     onGrab,
     onRelease
@@ -802,6 +806,7 @@ const Lanyard = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.toneMappingExposure = 1;
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV === 'development';
     const canvas = renderer.domElement;
     canvas.className = 'lanyard-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -909,6 +914,7 @@ const Lanyard = ({
     let visible = true;
     let alive = true;
     let placed = false;
+    let ready = false;
     let hovering = false;
     let press = null;
     let imageToken = 0;
@@ -989,7 +995,7 @@ const Lanyard = ({
       const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
-        if (!placed) {
+        if (!placed || s.hold) {
           placeHanging(sim, layout, s.intro && !reducedMotion);
           placed = true;
         } else if (layoutKey !== applied.layoutKey) {
@@ -1179,7 +1185,7 @@ const Lanyard = ({
     };
 
     const start = () => {
-      if (raf || !visible || !alive) return;
+      if (raf || !visible || !alive || !ready || settingsRef.current.hold) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -1287,7 +1293,7 @@ const Lanyard = ({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(view.width, view.height, false);
       apply();
-      render();
+      if (ready && !settingsRef.current.hold) render();
     };
 
     const resizeObserver = new ResizeObserver(resize);
@@ -1304,6 +1310,15 @@ const Lanyard = ({
 
     applyRef.current = apply;
     resize();
+    // Drawing straight away would freeze the page until the graphics card has
+    // prepared the materials. The trial drawing is wiped before anyone sees it.
+    warmUp(renderer, scene, camera, scene, () => alive).then(() => {
+      if (!alive) return;
+      render();
+      renderer.clear();
+      ready = true;
+      start();
+    });
 
     return () => {
       alive = false;

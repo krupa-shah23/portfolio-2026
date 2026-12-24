@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { loading } from '@/lib/loading';
 import { clamp01 } from '@/lib/stages';
 
 // Two dives through cloud: into Earth's atmosphere, then down over Mumbai.
 const DIVES = [{ from: 4.25, to: 5.05, alpha: 0.95 }, { from: 7.05, to: 7.8, alpha: 0.6 }];
 const CLOUDS = [[-28, -16, 0], [30, 14, 0.1], [4, 26, 0.2], [-22, 20, 0.28], [26, -22, 0.36], [0, -4, 0.42]];
 
-function cloudImage() {
+async function cloudImage() {
   const c = document.createElement('canvas');
   c.width = 640;
   c.height = 420;
@@ -23,20 +24,26 @@ function cloudImage() {
     g.addColorStop(0, `rgba(${shade},${shade},${shade + 5},0.2)`);
     g.addColorStop(1, `rgba(${shade},${shade},${shade + 5},0)`);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 640, 420);
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  return `url(${c.toDataURL()})`;
+  const file = await new Promise((done) => { c.toBlob(done); });
+  return `url(${URL.createObjectURL(file)})`;
 }
 
 export default function CloudDive({ progress }) {
   const refs = useRef([]);
 
   useEffect(() => {
-    const image = cloudImage();
-    refs.current.forEach((el) => { el.style.backgroundImage = image; });
+    loading.ready.then(cloudImage).then((image) => {
+      refs.current.forEach((el) => { if (el) el.style.backgroundImage = image; });
+    });
     let raf;
+    let last = -1;
     const tick = () => {
+      raf = requestAnimationFrame(tick);
       const p = progress.current;
+      if (p === last) return;
+      last = p;
       const dive = DIVES.find((d) => p > d.from && p < d.to);
       refs.current.forEach((el, i) => {
         const [x, y, delay] = CLOUDS[i];
@@ -47,7 +54,6 @@ export default function CloudDive({ progress }) {
         const s = 0.35 * 14 ** t;
         el.style.transform = `translate(-50%, -50%) translate(${x * s}vmin, ${y * s}vmin) scale(${s})`;
       });
-      raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);

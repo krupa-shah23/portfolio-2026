@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
+import { loading } from '@/lib/loading';
 import { sound } from '@/lib/sound';
 
 const GESTURES = ['pointerup', 'touchend', 'keydown'];
@@ -10,9 +11,11 @@ export default function Sound({ progress }) {
   const state = useSyncExternalStore(sound.subscribe, sound.getState, () => 'waiting');
 
   useEffect(() => {
-    sound.recall();
+    // Opening the browser's storage can hold the page up, so it waits its turn.
+    loading.ready.then(sound.recall);
     const onButton = (e) => Boolean(e.target.closest?.('.sound'));
     const begin = (e) => {
+      sound.recall();
       if (!onButton(e) && sound.getState() === 'waiting') sound.start();
     };
     const onClick = (e) => {

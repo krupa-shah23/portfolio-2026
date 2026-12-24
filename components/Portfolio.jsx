@@ -44,11 +44,26 @@ export default function Portfolio({ screenRef, active, onLeave }) {
   const scroller = useRef(null);
   const [full, setFull] = useState(false);
   const [section, setSection] = useState('');
+  const [ready, setReady] = useState(false);
   const [visited, setVisited] = useState(false);
   const [narrow, setNarrow] = useState(false);
 
   // Fetched during the flight in, so the badge is never blank on arrival.
   useEffect(() => { loading.ready.then(() => preloadImages(Object.values(BADGE))); }, []);
+
+  // The page comes in a part at a time (see .laid in portfolio.css), then the badge.
+  useEffect(() => {
+    const parts = [...scroller.current.children];
+    const timer = setInterval(() => {
+      if (parts.length) {
+        parts.shift().classList.add('laid');
+      } else {
+        clearInterval(timer);
+        setReady(true);
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -122,9 +137,10 @@ export default function Portfolio({ screenRef, active, onLeave }) {
 
         <header className="hero">
           <div className="badge">
-            {visited && (
+            {(ready || visited) && (
               <Lanyard
                 {...BADGE}
+                hold={!visited}
                 cardColor="#14122e"
                 strapColor="#ffb454"
                 onFlip={() => sound.play('flip')}

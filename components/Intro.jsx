@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { loading } from '@/lib/loading';
+import { sound } from '@/lib/sound';
 import { STAGES } from '@/lib/stages';
 import { Rocket, StageIcon } from './StageIcons';
 
@@ -12,16 +13,20 @@ const ARC = 48; // Degrees of the planet's edge that the route covers.
 const angle = (stop) => `${(ARC * (stop / (STAGES.length - 1) - 0.5)).toFixed(2)}deg`;
 
 // The same sky on the server and in the browser.
-const STARS = (() => {
+const [STARS, TWINKLES] = (() => {
   let seed = 11;
   const next = () => { seed = (seed * 16807) % 2147483647; return (seed % 1000) / 1000; };
-  return Array.from({ length: 170 }, (_, i) => ({
-    x: Math.round(next() * 1600), y: Math.round(next() * 1000), r: i % 11 === 0 ? 2.2 : i % 3 === 0 ? 1.4 : 0.9, twinkle: i % 6 === 0,
-  }));
+  return [
+    Array.from({ length: 140 }, (_, i) => ({ x: Math.round(next() * 1600), y: Math.round(next() * 1000), r: i % 9 === 0 ? 1.9 : i % 3 === 0 ? 1.4 : 0.9 })),
+    Array.from({ length: 24 }, () => ({ left: `${Math.round(next() * 100)}%`, top: `${Math.round(next() * 100)}%` })),
+  ];
 })();
 
 const letters = (word, from) => [...word].map((c, i) => <span key={i} style={{ '--i': from + i }}>{c}</span>);
 
+// Everything here moves by transform and opacity alone, on whole elements, which
+// leaves the page free to load. Animating parts of an SVG would not.
+//
 // Shown while the 3D scene loads. The rocket flies as far as the studio in CSS,
 // which stays smooth while the scene is being set up. It lands on the last stop
 // once everything is ready, and then the view dives into the galaxy.
@@ -36,11 +41,17 @@ export default function Intro() {
     const check = setInterval(() => {
       const spent = performance.now() - start;
       const landed = flight ? flight.playState === 'finished' : spent > 1200;
-      if (!landed || (!loading.done && performance.now() < LONGEST)) return;
+      const ready = loading.done || (loading.drawn && performance.now() > LONGEST);
+      if (!landed || !ready) return;
       clearInterval(check);
       loading.finish();
       setPhase('landing');
-      timers.push(setTimeout(() => setPhase('leaving'), 520), setTimeout(() => setPhase('gone'), 1850));
+      timers.push(
+        setTimeout(() => setPhase('leaving'), 520),
+        // This stops the page for a moment, which does not show during the dive.
+        setTimeout(sound.prepare, 700),
+        setTimeout(() => setPhase('gone'), 1850),
+      );
     }, 50);
     return () => { clearInterval(check); timers.forEach(clearTimeout); };
   }, []);
@@ -57,9 +68,12 @@ export default function Intro() {
       onTouchMove={(e) => e.stopPropagation()}
     >
       <div className="intro-sky">
-        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {STARS.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} className={s.twinkle ? 'twinkle' : undefined} style={s.twinkle ? { '--i': i % 7 } : undefined} />)}
-        </svg>
+        <div className="intro-stars">
+          <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            {STARS.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} />)}
+          </svg>
+          {TWINKLES.map((at, i) => <i key={i} style={{ ...at, '--i': i % 7 }} />)}
+        </div>
         <div className="intro-comet" />
       </div>
       <RingedPlanet />

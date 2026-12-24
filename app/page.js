@@ -1,18 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
+import { loading } from '@/lib/loading';
 import { STAGES } from '@/lib/stages';
 import { useZoom } from '@/lib/useZoom';
 import CloudDive from '@/components/CloudDive';
 import Explored from '@/components/Explored';
 import Intro from '@/components/Intro';
-import Portfolio from '@/components/Portfolio';
 import Rail from '@/components/Rail';
 import SatelliteMap from '@/components/SatelliteMap';
 import Sound from '@/components/Sound';
 
-const Scene = dynamic(() => import('@/components/Scene'), { ssr: false });
+const loadScene = () => import('@/components/Scene');
+const Scene = dynamic(loadScene, { ssr: false });
+// Fetched right away, not only once the rest of the page is running.
+if (typeof window !== 'undefined') loadScene();
+
+// The portfolio is the last stop, so its code waits until the intro is over. Its
+// text is part of the page from the start.
+const Portfolio = dynamic(async () => {
+  if (typeof window !== 'undefined') await loading.ready;
+  return import('@/components/Portfolio');
+});
 
 const STUDIO = 8;
 const PORTFOLIO = 9;
@@ -39,6 +49,13 @@ export default function Page() {
   }, []);
 
   const leavePortfolio = useCallback(() => goTo(STUDIO), [goTo]);
+  const active = stage === PORTFOLIO;
+  // Kept as it is between stops, so passing one never hurries the portfolio awake.
+  const portfolio = useMemo(() => (
+    <Suspense fallback={null}>
+      <Portfolio screenRef={screenRef} active={active} onLeave={leavePortfolio} />
+    </Suspense>
+  ), [active, leavePortfolio]);
   const { title, sub } = STAGES[stage];
 
   return (
@@ -48,9 +65,9 @@ export default function Page() {
       <Scene progress={progress} screenRef={screenRef} goTo={goTo} onHover={onHover} />
       <SatelliteMap progress={progress} />
       <CloudDive progress={progress} />
-      <Portfolio screenRef={screenRef} active={stage === PORTFOLIO} onLeave={leavePortfolio} />
+      {portfolio}
 
-      {stage !== PORTFOLIO && (
+      {!active && (
         <div className="stage-title" key={stage}>
           <h2>{title}</h2>
           <p>{sub}</p>

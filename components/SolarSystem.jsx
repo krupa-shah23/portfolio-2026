@@ -135,6 +135,24 @@ function atmosphereMaterial() {
   });
 }
 
+// Sunlight for the planets. It fades on the way down, as the studio brings its
+// own lighting.
+export function Daylight({ progress }) {
+  const ambient = useRef();
+  const sun = useRef();
+  useFrame(() => {
+    const day = 1 - smooth(5, 6, progress.current);
+    ambient.current.intensity = 0.55 * day;
+    sun.current.intensity = 3.2 * day;
+  });
+  return (
+    <>
+      <ambientLight ref={ambient} intensity={0.55} />
+      <directionalLight ref={sun} position={[-6, 4, 9]} intensity={3.2} />
+    </>
+  );
+}
+
 export default function SolarSystem({ progress, goTo, onHover }) {
   const near = useRef();
   const nearSun = useRef();
@@ -151,7 +169,6 @@ export default function SolarSystem({ progress, goTo, onHover }) {
   const clouds = useRef();
   const spin = useRef(0);
   const drag = useRef({ active: false, x: 0, y: 0, vx: 0 });
-  const lights = useRef([]);
 
   const glow = useMemo(() => glowTexture(THREE), []);
   const nearGeo = useMemo(() => starGeometry(3500, 0.6, 9, 1.8), []);
@@ -162,6 +179,7 @@ export default function SolarSystem({ progress, goTo, onHover }) {
     m.depthTest = true;
     return m;
   }, []);
+  const ball = useMemo(() => new THREE.SphereGeometry(1, 96, 96), []);
   const airMat = useMemo(() => atmosphereMaterial(), []);
   const cloudMat = useMemo(() => cloudMaterial(), []);
   const orbitPoints = useMemo(() => {
@@ -255,10 +273,6 @@ export default function SolarSystem({ progress, goTo, onHover }) {
     clouds.current.rotation.set(globe.current.rotation.x, globe.current.rotation.y + clock.elapsedTime * 0.006, 0);
     cloudMat.uniforms.uOpacity.value = earthAlpha * smooth(2.2, 2.8, p);
     cloudMat.uniforms.uTime.value = clock.elapsedTime;
-    // The studio brings its own lighting.
-    const day = 1 - smooth(5, 6, p);
-    lights.current[0].intensity = 0.55 * day;
-    lights.current[1].intensity = 3.2 * day;
 
     const moonAlpha = band(2.4, 2.8, 3.4, 3.8, p);
     moon.current.visible = moonAlpha > 0.001;
@@ -268,9 +282,6 @@ export default function SolarSystem({ progress, goTo, onHover }) {
 
   return (
     <>
-      <ambientLight ref={(el) => { if (el) lights.current[0] = el; }} intensity={0.55} />
-      <directionalLight ref={(el) => { if (el) lights.current[1] = el; }} position={[-6, 4, 9]} intensity={3.2} />
-
       <points ref={sky} geometry={skyGeo} material={skyMat} frustumCulled={false} />
 
       <group ref={near}>
@@ -327,6 +338,7 @@ export default function SolarSystem({ progress, goTo, onHover }) {
       <group ref={earth}>
         <mesh
           ref={globe}
+          geometry={ball}
           {...interactive({
             progress, from: 1.7, to: 4.4, label: 'Earth', onHover, onClick: () => goTo(EARTH_STAGE),
           })}
@@ -334,15 +346,10 @@ export default function SolarSystem({ progress, goTo, onHover }) {
             if (e.pointerType === 'mouse' && progress.current > 2.7 && progress.current < 4.3) drag.current.active = true;
           }}
         >
-          <sphereGeometry args={[1, 96, 96]} />
           <meshStandardMaterial map={tex('earth_daymap.webp')} roughness={0.85} transparent />
         </mesh>
-        <mesh ref={clouds} scale={1.012} material={cloudMat} raycast={() => null}>
-          <sphereGeometry args={[1, 96, 96]} />
-        </mesh>
-        <mesh scale={1.12} material={airMat} raycast={() => null}>
-          <sphereGeometry args={[1, 64, 64]} />
-        </mesh>
+        <mesh ref={clouds} geometry={ball} scale={1.012} material={cloudMat} raycast={() => null} />
+        <mesh geometry={ball} scale={1.12} material={airMat} raycast={() => null} />
         <mesh ref={moon} position={[2.3, 0.75, -0.6]}>
           <sphereGeometry args={[0.27, 48, 48]} />
           <meshStandardMaterial map={tex('moon.webp')} roughness={1} transparent />
