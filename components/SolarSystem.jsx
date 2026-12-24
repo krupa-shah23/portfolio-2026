@@ -21,12 +21,12 @@ const TILT_EULER = new THREE.Euler(TILT, 0, 0);
 
 // Speeds are radians per second: inner planets lap the Sun fastest, as in life.
 const PLANETS = [
-  { orbit: 0.75, name: 'Mercury', r: 0.035, speed: 0.8, a: 2.2, map: '2k_moon.jpg' },
-  { orbit: 1.12, name: 'Venus', r: 0.06, speed: 0.56, a: 4.4, map: '2k_venus_surface.jpg' },
-  { orbit: 2.05, name: 'Mars', r: 0.05, speed: 0.32, a: 3.3, map: '2k_mars.jpg' },
-  { orbit: 2.95, name: 'Jupiter', r: 0.19, speed: 0.19, a: 5.6, map: '2k_jupiter.jpg' },
-  { orbit: 3.9, name: 'Saturn', r: 0.15, speed: 0.13, a: 2.6, map: '2k_saturn.jpg', ring: true },
-  { orbit: 5.1, name: 'Neptune', r: 0.09, speed: 0.09, a: 0.4, map: '2k_neptune.jpg' },
+  { orbit: 0.75, name: 'Mercury', r: 0.035, speed: 0.8, a: 2.2, map: 'moon.webp' },
+  { orbit: 1.12, name: 'Venus', r: 0.06, speed: 0.56, a: 4.4, map: 'venus_surface.webp' },
+  { orbit: 2.05, name: 'Mars', r: 0.05, speed: 0.32, a: 3.3, map: 'mars.webp' },
+  { orbit: 2.95, name: 'Jupiter', r: 0.19, speed: 0.19, a: 5.6, map: 'jupiter.webp' },
+  { orbit: 3.9, name: 'Saturn', r: 0.15, speed: 0.13, a: 2.6, map: 'saturn.webp', ring: true },
+  { orbit: 5.1, name: 'Neptune', r: 0.09, speed: 0.09, a: 0.4, map: 'neptune.webp' },
 ];
 
 // Longitude/latitude the globe turns to face before handing over to the map.
@@ -283,7 +283,7 @@ export default function SolarSystem({ progress, goTo, onHover }) {
       <group ref={system}>
         <mesh ref={sun} rotation={[TILT, 0, 0]}>
           <sphereGeometry args={[0.3, 48, 48]} />
-          <meshBasicMaterial map={tex('2k_sun.jpg')} color="#ffd9a0" transparent />
+          <meshBasicMaterial map={tex('sun.webp')} color="#ffd9a0" transparent />
         </mesh>
         <sprite scale={[1.7, 1.7, 1]} userData={{ alpha: 0.8 }}>
           <spriteMaterial map={glow} color="#ffb255" transparent depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -335,7 +335,7 @@ export default function SolarSystem({ progress, goTo, onHover }) {
           }}
         >
           <sphereGeometry args={[1, 96, 96]} />
-          <meshStandardMaterial map={tex('2k_earth_daymap.jpg')} roughness={0.85} transparent />
+          <meshStandardMaterial map={tex('earth_daymap.webp')} roughness={0.85} transparent />
         </mesh>
         <mesh ref={clouds} scale={1.012} material={cloudMat} raycast={() => null}>
           <sphereGeometry args={[1, 96, 96]} />
@@ -345,7 +345,7 @@ export default function SolarSystem({ progress, goTo, onHover }) {
         </mesh>
         <mesh ref={moon} position={[2.3, 0.75, -0.6]}>
           <sphereGeometry args={[0.27, 48, 48]} />
-          <meshStandardMaterial map={tex('2k_moon.jpg')} roughness={1} transparent />
+          <meshStandardMaterial map={tex('moon.webp')} roughness={1} transparent />
         </mesh>
         <Satellites progress={progress} onHover={onHover} glow={glow} />
       </group>

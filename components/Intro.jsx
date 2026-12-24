@@ -5,7 +5,9 @@ import { loading } from '@/lib/loading';
 import { STAGES } from '@/lib/stages';
 import { Rocket, StageIcon } from './StageIcons';
 
-const LONGEST = 9000; // Nobody is kept waiting longer than this by a slow connection.
+// Milliseconds after opening the page. On a slow connection the planets finish
+// loading while the visitor is still at the galaxy.
+const LONGEST = 5000;
 const ARC = 48; // Degrees of the planet's edge that the route covers.
 const angle = (stop) => `${(ARC * (stop / (STAGES.length - 1) - 0.5)).toFixed(2)}deg`;
 
@@ -34,8 +36,9 @@ export default function Intro() {
     const check = setInterval(() => {
       const spent = performance.now() - start;
       const landed = flight ? flight.playState === 'finished' : spent > 1200;
-      if (!landed || (!loading.done && spent < LONGEST)) return;
+      if (!landed || (!loading.done && performance.now() < LONGEST)) return;
       clearInterval(check);
+      loading.finish();
       setPhase('landing');
       timers.push(setTimeout(() => setPhase('leaving'), 520), setTimeout(() => setPhase('gone'), 1850));
     }, 50);

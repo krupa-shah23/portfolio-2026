@@ -177,7 +177,7 @@ function Shelf({ handlers }) {
       <group position={[2.66, 1.42, -2.03]} {...handlers(EARTH_STAGE)}>
         <mesh ref={globe} rotation={[0.3, 0, 0.35]} castShadow>
           <sphereGeometry args={[0.115, 40, 40]} />
-          <meshStandardMaterial map={loadTexture(THREE, '/textures/2k_earth_daymap.jpg')} roughness={0.5} />
+          <meshStandardMaterial map={loadTexture(THREE, '/textures/earth_daymap.webp')} roughness={0.5} />
         </mesh>
         <mesh position={[0, -0.145, 0]}>
           <cylinderGeometry args={[0.05, 0.07, 0.04, 28]} />

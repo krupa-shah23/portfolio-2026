@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ABOUT, ACHIEVEMENTS, ARTICLES, CERTIFICATES, CONTACT, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS,
 } from '@/lib/content';
+import { loading } from '@/lib/loading';
 import { LOGOS } from '@/lib/logos';
 import { sound } from '@/lib/sound';
 import BookShelf from './BookShelf';
@@ -47,7 +48,7 @@ export default function Portfolio({ screenRef, active, onLeave }) {
   const [narrow, setNarrow] = useState(false);
 
   // Fetched during the flight in, so the badge is never blank on arrival.
-  useEffect(() => preloadImages(Object.values(BADGE)), []);
+  useEffect(() => { loading.ready.then(() => preloadImages(Object.values(BADGE))); }, []);
 
   useEffect(() => {
     if (!active) return undefined;

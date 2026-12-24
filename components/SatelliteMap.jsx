@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { loading } from '@/lib/loading';
 import { band, keyframe, smooth } from '@/lib/stages';
 
 const MUMBAI = [19.076, 72.8777];
@@ -42,7 +43,7 @@ export default function SatelliteMap({ progress }) {
     let raf;
     let cancelled = false;
 
-    import('leaflet').then(({ default: L }) => {
+    loading.ready.then(() => import('leaflet')).then(({ default: L }) => {
       if (cancelled) return;
       const start = viewAt(0);
       map = L.map(holder.current, {
